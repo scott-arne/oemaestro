@@ -309,9 +309,6 @@ dmypy.json
 cython_debug/
 
 # Custom
-docs/plans/
-docs/superpowers/
-docs/hyperpowers/
 .claude
 build-debug/
 python/oemaestro/_build_info.py
