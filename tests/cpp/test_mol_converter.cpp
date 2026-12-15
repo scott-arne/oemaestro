@@ -3,6 +3,10 @@
 #include "oemaestro/Error.h"
 #include <oechem.h>
 
+#include <algorithm>
+#include <utility>
+#include <vector>
+
 using namespace OEMaestro;
 
 // Helper to build a simple 2-atom MaestroMol (C=O)
@@ -305,6 +309,56 @@ TEST(MolConverterTest, WriteDirection_BondsAndCharges) {
     EXPECT_EQ(mmol.bonds[0].atom1_index, 0);
     EXPECT_EQ(mmol.bonds[0].atom2_index, 1);
     EXPECT_EQ(mmol.bonds[0].order, 2);
+}
+
+/// Return the atomic numbers at the two ends of a Maestro bond, smaller first.
+static std::pair<int, int> bond_elements(const MaestroMol& mmol, const MaestroBond& bond) {
+    int a = mmol.atoms.at(static_cast<size_t>(bond.atom1_index)).atomic_number;
+    int b = mmol.atoms.at(static_cast<size_t>(bond.atom2_index)).atomic_number;
+    return {std::min(a, b), std::max(a, b)};
+}
+
+TEST(MolConverterTest, WriteDirection_BondsFollowReorderedAtoms) {
+    // OEPDBOrderAtoms and similar calls change the atom iteration order without
+    // changing atom indices; bonds must still point at the right Maestro atoms.
+    OEChem::OEGraphMol mol;
+    auto* c = mol.NewAtom(6);
+    auto* n = mol.NewAtom(7);
+    auto* o = mol.NewAtom(8);
+    mol.NewBond(c, n, 1);
+    mol.NewBond(n, o, 2);
+    mol.OrderAtoms(std::vector<OEChem::OEAtomBase*>{o, c, n});
+
+    MolConverter converter;
+    MaestroMol mmol;
+    converter.ConvertToMaestro(mmol, mol);
+
+    ASSERT_EQ(mmol.NumAtoms(), 3u);
+    ASSERT_EQ(mmol.atoms[0].atomic_number, 8);
+    ASSERT_EQ(mmol.NumBonds(), 2u);
+    std::vector<std::pair<int, int>> bonds;
+    for (const auto& bond : mmol.bonds) bonds.push_back(bond_elements(mmol, bond));
+    std::sort(bonds.begin(), bonds.end());
+    EXPECT_EQ(bonds, (std::vector<std::pair<int, int>>{{6, 7}, {7, 8}}));
+}
+
+TEST(MolConverterTest, WriteDirection_BondsSkipDeletedAtomIndices) {
+    // Deleting an atom leaves a gap in atom indices; bond indices must be compacted.
+    OEChem::OEGraphMol mol;
+    auto* h = mol.NewAtom(1);
+    auto* c = mol.NewAtom(6);
+    auto* o = mol.NewAtom(8);
+    mol.NewBond(c, o, 2);
+    mol.DeleteAtom(h);
+
+    MolConverter converter;
+    MaestroMol mmol;
+    converter.ConvertToMaestro(mmol, mol);
+
+    ASSERT_EQ(mmol.NumAtoms(), 2u);
+    ASSERT_EQ(mmol.NumBonds(), 1u);
+    EXPECT_EQ(mmol.bonds[0].atom1_index, 0);
+    EXPECT_EQ(mmol.bonds[0].atom2_index, 1);
 }
 
 TEST(MolConverterTest, WriteDirection_IsotopeAndPartialCharge) {

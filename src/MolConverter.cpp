@@ -273,13 +273,17 @@ void PopulateMaestroMol(MaestroMol& dst, const OEChem::OEMolBase& src,
     dst.Clear();
     dst.title = src.GetTitle();
 
-    // Atoms
-    dst.atoms.reserve(src.GetMaxAtomIdx());
+    // Atoms. Maestro numbers atoms by their position in the atom block, but OEChem atom
+    // indices need not match iteration order (OEPDBOrderAtoms reorders without renumbering)
+    // and leave gaps after deletions, so bonds are mapped through atom_position.
+    dst.atoms.reserve(src.NumAtoms());
+    std::vector<int> atom_position(src.GetMaxAtomIdx(), -1);
     for (OESystem::OEIter<OEChem::OEAtomBase> ai = src.GetAtoms(); ai; ++ai) {
         MaestroAtom matom;
         matom.atomic_number = static_cast<int>(ai->GetAtomicNum());
 
         unsigned int idx = ai->GetIdx();
+        atom_position[idx] = static_cast<int>(dst.atoms.size());
         if (conf_coords) {
             matom.x = conf_coords[idx * 3];
             matom.y = conf_coords[idx * 3 + 1];
@@ -324,11 +328,11 @@ void PopulateMaestroMol(MaestroMol& dst, const OEChem::OEMolBase& src,
     }
 
     // Bonds
-    dst.bonds.reserve(src.GetMaxBondIdx());
+    dst.bonds.reserve(src.NumBonds());
     for (OESystem::OEIter<OEChem::OEBondBase> bi = src.GetBonds(); bi; ++bi) {
         MaestroBond mbond;
-        mbond.atom1_index = static_cast<int>(bi->GetBgnIdx());
-        mbond.atom2_index = static_cast<int>(bi->GetEndIdx());
+        mbond.atom1_index = atom_position[bi->GetBgnIdx()];
+        mbond.atom2_index = atom_position[bi->GetEndIdx()];
         mbond.order = static_cast<int>(bi->GetOrder());
         dst.bonds.push_back(mbond);
     }

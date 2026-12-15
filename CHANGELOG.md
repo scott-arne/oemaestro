@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1]
+
+### Fixed
+
+- Bonds are now written between the correct atoms. The writer numbered Maestro
+  atoms by iteration order but wrote bonds by OEChem atom index, and the two
+  differ after `OEPDBOrderAtoms` (which reorders atoms without renumbering them)
+  or after an atom is deleted (which leaves a gap in the indices). Such molecules
+  were written with scrambled connectivity, or with bonds to atom numbers past
+  the end of the atom block. Bond endpoints are now mapped to atom positions.
+
 ## [0.8.5]
 
 ### Fixed
