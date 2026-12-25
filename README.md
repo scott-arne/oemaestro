@@ -1,3 +1,22 @@
+# Archived: oemaestro moved to vallis-chem
+
+oemaestro is archived and gets no further releases. Its code now lives in
+vallis-chem's `vallis.chem.io` module (C++ `vallis::chem::io`), starting with
+vallis-chem 0.6.0, whose CHANGELOG entry carries the port.
+
+The full old-to-new name mapping is
+`docs/hyperpowers/specs/2026-12-17-maestro-port-api-map.tsv` in vallis-chem.
+The most common renames are:
+
+- `OEMaestroReader` is `vallis.chem.io.MaestroReader`
+- `OEReadMaestro` is `vallis.chem.io.read_maestro`
+- `OEMaestroReaderConfig` is `vallis.chem.io.maestro.ReaderConfig`
+
+The `oemaestro` command has no replacement command. To convert files, use
+`vallis.chem.io.read` with `vallis.chem.io.write`.
+
+The rest of this README describes oemaestro as it was when archived.
+
 # oemaestro
 
 Native Maestro format (.mae, .mae.gz, .maegz) reader and writer for
